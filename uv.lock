@@ -204,6 +204,7 @@ dependencies = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "scipy" },
+    { name = "session-info2" },
     { name = "zarr" },
 ]
 
@@ -215,14 +216,32 @@ requires-dist = [
     { name = "numpy" },
     { name = "pandas" },
     { name = "scipy" },
-    { name = "zarr", specifier = ">=3.4,<3.5" },
+    { name = "session-info2" },
+    { name = "zarr", specifier = ">=3.4" },
 ]
 provides-extras = ["lazy"]
 
 [package.metadata.requires-dev]
+dev = [{ name = "twine", specifier = ">=4.0.2" }]
+doc = [
+    { name = "ipykernel" },
+    { name = "ipython" },
+    { name = "pandas" },
+    { name = "scverse-doc", extras = ["full"], specifier = ">=0.5" },
+    { name = "scverse-misc", extras = ["sphinx"], specifier = ">=0.1.8" },
+    { name = "sphinx-autodoc-typehints" },
+    { name = "sphinxcontrib-bibtex", specifier = ">=1" },
+]
 test = [
     { name = "anndata", extras = ["lazy"] },
+    { name = "coverage", specifier = ">=7.10" },
     { name = "pytest" },
+    { name = "pytest-cov" },
+]
+typecheck = [
+    { name = "mypy" },
+    { name = "pandas-stubs" },
+    { name = "scipy-stubs" },
 ]
 
 [[package]]
