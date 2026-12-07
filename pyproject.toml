@@ -42,7 +42,7 @@ dependencies = [
   "torch-geometric>=2",
   "torchmetrics>=1.8",
   "wandb",
-  "yacs"
+  "yacs",
 ]
 # https://docs.pypi.org/project_metadata/#project-urls
 urls.Documentation = "https://interscale.readthedocs.io/"
