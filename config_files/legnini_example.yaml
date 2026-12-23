@@ -25,4 +25,4 @@ dataset:
     radius: 200
     library_key: sample
   batch_size: 3
-  pct_mask_nodes: 0.3
+  mask_percentage: 0.3
