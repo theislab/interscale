@@ -4,31 +4,31 @@ Lives at `records/<dataset>/<task>/RECORD.md` in the repo — in the working tre
 beside the code, and gitignored so it never reaches GitHub. Each stage **appends** its own section as it completes; nothing here is
 overwritten. A re-run adds a new section and marks the old one superseded with one line saying why.
 
-| | |
-| --- | --- |
-| Registry pair | `--dataset <d> --task <t>` |
-| `model_type` | `CombinedModel` / `LocalModel` / `GlobalModel` |
-| Metric | `val_f1_macro` (classification) / `val_r2` (regression) |
-| wandb project | |
-| Status | `stage 1 running` / `stage 2 done` / `final` |
+|               |                                                         |
+| ------------- | ------------------------------------------------------- |
+| Registry pair | `--dataset <d> --task <t>`                              |
+| `model_type`  | `CombinedModel` / `LocalModel` / `GlobalModel`          |
+| Metric        | `val_f1_macro` (classification) / `val_r2` (regression) |
+| wandb project |                                                         |
+| Status        | `stage 1 running` / `stage 2 done` / `final`            |
 
 ## Where this pair's outputs are
 
 Fill these in as they are produced — this block is what makes a figure traceable back to a run.
 
-| What | Path |
-| --- | --- |
-| Models (stage 2 only) | `<root>/models/<dataset>/<task>/` |
-| Figures + their tables | `<root>/figures/<dataset>/<task>/` |
-| Scratch (deleted) | `<root>/_scratch/<dataset>/<task>/` |
+| What                   | Path                                |
+| ---------------------- | ----------------------------------- |
+| Models (stage 2 only)  | `<root>/models/<dataset>/<task>/`   |
+| Figures + their tables | `<root>/figures/<dataset>/<task>/`  |
+| Scratch (deleted)      | `<root>/_scratch/<dataset>/<task>/` |
 
 | Figure / panel | File | Table it is drawn from | Stage |
-| --- | --- | --- | --- |
-| | | | |
+| -------------- | ---- | ---------------------- | ----- |
+|                |      |                        |       |
 
 | Checkpoint prefix | Seeds | Path |
-| --- | --- | --- |
-| | | |
+| ----------------- | ----- | ---- |
+|                   |       |      |
 
 ---
 
@@ -36,14 +36,14 @@ Fill these in as they are produced — this block is what makes a figure traceab
 
 **Decides:** which configuration to carry into stage 2. **Checkpoints: not kept.**
 
-| | |
-| --- | --- |
-| Sweep yaml | `config_files/sweeps/hyperparameters_<dataset>.yaml` |
-| Sweep id / URL | |
-| Trials | e.g. 90 |
-| `model.save` | `<root>/_scratch/<dataset>/<task>/` — **deleted on <date>** |
-| Commit | `<short sha>` (dirty: yes/no) |
-| GPU / env | |
+|                |                                                             |
+| -------------- | ----------------------------------------------------------- |
+| Sweep yaml     | `config_files/sweeps/hyperparameters_<dataset>.yaml`        |
+| Sweep id / URL |                                                             |
+| Trials         | e.g. 90                                                     |
+| `model.save`   | `<root>/_scratch/<dataset>/<task>/` — **deleted on <date>** |
+| Commit         | `<short sha>` (dirty: yes/no)                               |
+| GPU / env      |                                                             |
 
 **Parameters searched.** Names and ranges, or "as in the sweep yaml at `<sha>`" if unchanged.
 
@@ -51,10 +51,10 @@ Fill these in as they are produced — this block is what makes a figure traceab
 of them.
 
 | Rank | <metric> | key settings that differ | run |
-| --- | --- | --- | --- |
-| 1 | | | |
-| 2 | | | |
-| 3 | | | |
+| ---- | -------- | ------------------------ | --- |
+| 1    |          |                          |     |
+| 2    |          |                          |     |
+| 3    |          |                          |     |
 
 **Chosen config, and why.** The top row is not automatically the choice — say if you took a
 simpler or more stable config from the plateau instead.
@@ -73,28 +73,27 @@ survives when the sweep is gone.
 **Decides:** how stable the chosen config is. **Checkpoints: kept — this is the only stage that
 produces models to load.**
 
-| | |
-| --- | --- |
-| Sweep yaml | `config_files/sweeps/stability_<dataset>.yaml` (or `seed.yaml`) |
-| Sweep id / URL | |
-| Seeds | 40, 41, 42, 43, 44 |
-| `dataset.name` (arm key) | |
-| `model.save` | `<root>/models/<dataset>/<task>/` (derived from the pair) |
-| Filename prefix | `{dataset.name}_{task[:4]}_{level}_{seed}_{local}_{global}_` |
-| Commit | `<short sha>` (dirty: yes/no) |
-| GPU / env | |
-
+|                          |                                                                 |
+| ------------------------ | --------------------------------------------------------------- |
+| Sweep yaml               | `config_files/sweeps/stability_<dataset>.yaml` (or `seed.yaml`) |
+| Sweep id / URL           |                                                                 |
+| Seeds                    | 40, 41, 42, 43, 44                                              |
+| `dataset.name` (arm key) |                                                                 |
+| `model.save`             | `<root>/models/<dataset>/<task>/` (derived from the pair)       |
+| Filename prefix          | `{dataset.name}_{task[:4]}_{level}_{seed}_{local}_{global}_`    |
+| Commit                   | `<short sha>` (dirty: yes/no)                                   |
+| GPU / env                |                                                                 |
 - [ ] `bash <skill-dir>/references/check_artifacts.sh <results-dir>` is clean
 - [ ] no prefix in that directory belongs to another arm
 
-| Seed | <metric> | `.ckpt` (best post-warm-up) | `model.pt` |
-| --- | --- | --- | --- |
-| 40 | | | |
-| 41 | | | |
-| 42 | | | |
-| 43 | | | |
-| 44 | | | |
-| **mean ± sd** | | | |
+| Seed          | <metric> | `.ckpt` (best post-warm-up) | `model.pt` |
+| ------------- | -------- | --------------------------- | ---------- |
+| 40            |          |                             |            |
+| 41            |          |                             |            |
+| 42            |          |                             |            |
+| 43            |          |                             |            |
+| 44            |          |                             |            |
+| **mean ± sd** |          |                             |            |
 
 **Read:** is the spread small enough for the claim being made? If `sd` is comparable to the gap
 against the baseline, say so here rather than letting a figure imply otherwise.
@@ -105,21 +104,21 @@ against the baseline, say so here rather than letting a figure imply otherwise.
 
 **Decides:** how performance relates to model size. **Checkpoints: not kept.**
 
-| | |
-| --- | --- |
-| Sweep yaml | |
-| Sweep id / URL | |
-| Axis varied | e.g. `model.n_embed`, `*.hidden_dim`, `*.num_layers` |
-| `model.save` | `<root>/_scratch/<dataset>/<task>/` — **deleted on <date>** |
-| Seeds per point | |
-| Commit | `<short sha>` (dirty: yes/no) |
+|                 |                                                             |
+| --------------- | ----------------------------------------------------------- |
+| Sweep yaml      |                                                             |
+| Sweep id / URL  |                                                             |
+| Axis varied     | e.g. `model.n_embed`, `*.hidden_dim`, `*.num_layers`        |
+| `model.save`    | `<root>/_scratch/<dataset>/<task>/` — **deleted on <date>** |
+| Seeds per point |                                                             |
+| Commit          | `<short sha>` (dirty: yes/no)                               |
 
 `total_parameters` and `trainable_parameters` are logged to wandb automatically
 (`_training.py:238-240`); no extra instrumentation is needed.
 
 | Config point | `total_parameters` | <metric> mean ± sd | seeds |
-| --- | --- | --- | --- |
-| | | | |
+| ------------ | ------------------ | ------------------ | ----- |
+|              |                    |                    |       |
 
 **Read:** where the curve turns over, and whether the configuration chosen in stage 1 sits before
 or after that point.

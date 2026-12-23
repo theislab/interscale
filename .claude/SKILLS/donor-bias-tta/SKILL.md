@@ -1,4 +1,5 @@
 ---
+
 name: donor-bias-tta
 description: Implement and evaluate a learnable per-donor gene bias in the InterScale decoders (theislab/interscale), learned on training donors and re-fitted at test time on unmasked spots of held-out donors with all other weights frozen. Use this skill whenever the user wants to remove donor, sample, slide or batch offsets from InterScale (or similar GCN+transformer masked-reconstruction models) without cell-type labels, or mentions donor effects, batch effects, per-donor centering, test-time adaptation, reference/query mapping, architecture surgery, or held-out-donor evaluation, even if the technique is not named.
 ---
@@ -181,6 +182,7 @@ Run it for every **val** donor (hyperparameter selection) and **test** donor, on
    `prepare_geome_dataset` windowing on it. E spots never enter adaptation graphs, which also removes
    overlap leakage from sliding windows.
 3. **Freeze and fit.**
+
    ```python
    module.eval()                          # dropout off; LayerNorm has no running stats
    for p in module.parameters():
@@ -193,6 +195,7 @@ Run it for every **val** donor (hyperparameter selection) and **test** donor, on
    #           loss = masked_loss(...) over entry_mask + l2 * b.pow(2).mean()
    # early-stop on the masked loss of A_val graphs (masks also resampled), patience cfg.tta.patience
    ```
+
    Assert after fitting that every parameter except `b` is bit-identical to before (hash the
    `state_dict`).
 4. **Closed-form check (MSE / fixed-variance Gaussian only).** With the override at zero, collect
@@ -215,14 +218,14 @@ Score masked E entries per held-out donor, then average over block seeds, mask s
 seeds. Metric values from `node` and `gene` masking are not comparable (see `CLAUDE.md`), so report
 them separately.
 
-| Run | Prediction for a masked entry | Purpose |
-|---|---|---|
-| B0 global mean | training-set gene mean | floor |
-| B1 donor bias only | decoder global bias + `b_d` (fitted on A) | what the offset alone explains |
-| B2 neighbour average | mean of unmasked graph neighbours | local smoothing floor |
-| M0 InterScale | `donor_bias=False` checkpoint | current model |
-| M1 InterScale + donor bias | this skill | proposed |
-| Oracle | M1 with `b_d` fitted on A ∪ E | leakage sensitivity only, never a result |
+| Run                        | Prediction for a masked entry             | Purpose                                  |
+| -------------------------- | ----------------------------------------- | ---------------------------------------- |
+| B0 global mean             | training-set gene mean                    | floor                                    |
+| B1 donor bias only         | decoder global bias + `b_d` (fitted on A) | what the offset alone explains           |
+| B2 neighbour average       | mean of unmasked graph neighbours         | local smoothing floor                    |
+| M0 InterScale              | `donor_bias=False` checkpoint             | current model                            |
+| M1 InterScale + donor bias | this skill                                | proposed                                 |
+| Oracle                     | M1 with `b_d` fitted on A ∪ E             | leakage sensitivity only, never a result |
 
 Headline: **ΔR²(M1 − B1)** and **ΔR²(M1 − B2)** on held-out donors, separately for the local and
 global decoder outputs. M1 > M0 only shows the offset mattered; M1 > B1 and B2 shows the spatial

@@ -7,11 +7,11 @@ Verified against the source on 2026-10-27.
 A finished training run writes three files into `cfg.model.save`, from three different places in
 `src/interscale/train/_training.py`. They are not copies of each other.
 
-| File | Written by | Contains | On a name collision |
-| --- | --- | --- | --- |
-| `{prefix}.ckpt` | `PostWarmupModelCheckpoint` (`_training.py:186`, `:204`) | the **best post-warm-up epoch** by `optim.monitor`, `save_top_k=1` | Lightning writes `{prefix}-v1.ckpt`; the original is kept |
-| `{prefix}model.ckpt` | `trainer.save_checkpoint` (`_training.py:287`) | the **final epoch**, whatever it was | silently overwritten |
-| `{prefix}model.pt` | `BaseModel.save` (`_training.py:288` → `model/base/_base_model.py:544`) | `module.state_dict()` only, under key `state_dict` | **not written at all** — warns and returns |
+| File                 | Written by                                                              | Contains                                                           | On a name collision                                       |
+| -------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------- |
+| `{prefix}.ckpt`      | `PostWarmupModelCheckpoint` (`_training.py:186`, `:204`)                | the **best post-warm-up epoch** by `optim.monitor`, `save_top_k=1` | Lightning writes `{prefix}-v1.ckpt`; the original is kept |
+| `{prefix}model.ckpt` | `trainer.save_checkpoint` (`_training.py:287`)                          | the **final epoch**, whatever it was                               | silently overwritten                                      |
+| `{prefix}model.pt`   | `BaseModel.save` (`_training.py:288` → `model/base/_base_model.py:544`) | `module.state_dict()` only, under key `state_dict`                 | **not written at all** — warns and returns                |
 
 `{prefix}` is `get_model_filename_prefix(...)` — see SKILL.md § The naming contract.
 Donor-bias arms additionally write `{prefix}donor_map.json` (the donor → index mapping; a
@@ -30,7 +30,7 @@ The hazard is the third column. Re-run an arm into a directory that already hold
 - `model.pt` → **untouched**, still the first run's weights
 
 The directory now mixes two runs. `CombinedModel.load(...)` reads `model.pt`, so it returns the
-*old* model while every `.ckpt` beside it is new.
+_old_ model while every `.ckpt` beside it is new.
 
 ## This has already happened
 
@@ -62,7 +62,7 @@ loading cleanly is not evidence that it came from the current code.
 
 ## Repairing a desynchronised directory
 
-Do not try to work out which file is which after the fact — the timestamps only tell you *that*
+Do not try to work out which file is which after the fact — the timestamps only tell you _that_
 two runs happened. Re-run the arm into a clean directory under a fresh `dataset.name`, or move
 the whole prefix into `_scratch/` and re-run. Both are cheaper than a wrong figure.
 

@@ -35,7 +35,10 @@ For stages that keep nothing, use a scratch directory instead, as a single-value
 ```yaml
 parameters:
   model.save:
-    values: ["/lustre/groups/ml01/projects/2024_spatial_long_range_GT_francesca.drummer/results/revisions/_scratch/melton25/graph_classification/"]
+    values:
+      [
+        "/lustre/groups/ml01/projects/2024_spatial_long_range_GT_francesca.drummer/results/revisions/_scratch/melton25/graph_classification/",
+      ]
 ```
 
 Trailing slash required — the path is built by string concatenation.

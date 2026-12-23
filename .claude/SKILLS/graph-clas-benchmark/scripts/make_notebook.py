@@ -74,7 +74,7 @@ def build(args) -> nbf.NotebookNode:
         code(
             "fig, ax = plot_condition_f1(long, tests, palette=load_palette(REPO), title=TITLE)\n"
             "FIG_DIR.mkdir(parents=True, exist_ok=True)\n"
-            "for ext in (\"pdf\", \"png\"):\n"
+            'for ext in ("pdf", "png"):\n'
             '    fig.savefig(FIG_DIR / f"test_f1_per_condition.{ext}", dpi=300, bbox_inches="tight")\n'
             "plt.show()"
         ),

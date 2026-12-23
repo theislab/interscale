@@ -88,17 +88,17 @@ def _prepare_spatial_metadata(adata_slice, fov_id, cell_type_col, cell_list, gri
 
 
 def _compute_vector_fields(
-    adata_slice, 
-    categories, 
-    window_key, 
+    adata_slice,
+    categories,
+    window_key,
     attn_matrix_key,
-    cell_type_col, 
-    cell_list, 
-    sf, 
-    grid_x, 
-    grid_y, 
-    max_dist, 
-    inter_only
+    cell_type_col,
+    cell_list,
+    sf,
+    grid_x,
+    grid_y,
+    max_dist,
+    inter_only,
 ):
     """
     Compute vector fields (U and V components) representing spatial interaction
@@ -712,7 +712,7 @@ def compute_hierarchical_net_flow(
             columns=cell_types,
         )
 
-        if compute_net: # who is sending more signal to whom? - antisymmetrical
+        if compute_net:  # who is sending more signal to whom? - antisymmetrical
             # Compute net flow (A->B - B->A) ((change sign to consider information as opposite of attention))
             net_matrix = agg_matrix.T - agg_matrix
         else:  # symmetrical (inside the window)

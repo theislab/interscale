@@ -25,7 +25,7 @@ sbatch scripts/run.sh melton25 graph_clas \
 Configs layer most-general-first, later winning:
 `base.yaml` → `datasets/<dataset>.yaml` → `tasks/<task>.yaml` → the pair's `overrides:` block.
 
-Where a run *saves* is not part of that layering: it is derived from the pair as
+Where a run _saves_ is not part of that layering: it is derived from the pair as
 `<results_root>/models/<dataset>/<task>/`, using the `results_root:` and `task_dirs:` declared
 once at the top of `registry.yaml`. A new pair needs no path of its own.
 
@@ -44,12 +44,12 @@ The written account of each pair is **not** on lustre — it lives in the repo a
 `<dataset>` is the registry key exactly as `--dataset` takes it. `<task>` is a spelled-out
 directory name, not the registry key:
 
-| registry task key | directory | what it is |
-| --- | --- | --- |
-| `graph_clas` | `graph_classification` | one label per sample graph |
-| `node_ct`, `node_clas` | `node_classification` | one label per cell |
-| `node_reg` | `node_mask` | masked reconstruction, whole cells blanked |
-| `node_reg_genemask` | `node_genemask` | masked reconstruction, single `(cell, gene)` entries blanked |
+| registry task key      | directory              | what it is                                                   |
+| ---------------------- | ---------------------- | ------------------------------------------------------------ |
+| `graph_clas`           | `graph_classification` | one label per sample graph                                   |
+| `node_ct`, `node_clas` | `node_classification`  | one label per cell                                           |
+| `node_reg`             | `node_mask`            | masked reconstruction, whole cells blanked                   |
+| `node_reg_genemask`    | `node_genemask`        | masked reconstruction, single `(cell, gene)` entries blanked |
 
 The two reconstruction arms are named for **what they mask**, not for the regression, because
 masking granularity is the only thing that separates them. Their metrics share names but are
@@ -58,8 +58,8 @@ absolute number — see `CLAUDE.md` § Masking.
 
 ## Which runs keep a model
 
-Only the seed-robustness stage. A hyperparameter sweep exists to produce a *ranking* and a
-parameter sweep a *curve*; neither is loaded again, so both write to `_scratch/` and are deleted
+Only the seed-robustness stage. A hyperparameter sweep exists to produce a _ranking_ and a
+parameter sweep a _curve_; neither is loaded again, so both write to `_scratch/` and are deleted
 once their numbers are in the record.
 
 Do **not** set `model.save: null` to avoid saving. The same value gates the checkpoint callback,

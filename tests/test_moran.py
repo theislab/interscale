@@ -8,7 +8,7 @@ import pytest
 
 matplotlib.use("Agg")
 
-from interscale import pl, tl  # noqa: E402
+from interscale import pl, tl
 
 
 def _profile(curves: dict[str, list[float]], ks=(4, 8, 16, 32, 64)) -> pd.DataFrame:

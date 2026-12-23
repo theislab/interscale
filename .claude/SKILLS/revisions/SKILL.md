@@ -1,4 +1,5 @@
 ---
+
 name: revisions
 description: Reproducibility discipline for InterScale training runs and sweeps — which sweep stage keeps model checkpoints and which only needs a ranking, how to name an arm so checkpoints cannot collide, which of the three saved artifacts is authoritative, and the per-task record that accumulates hyperparameter, robustness and parameter results in one file. Use this skill whenever the user is about to launch, re-run, sweep, or document an InterScale experiment, asks where a result or checkpoint came from, wants to stop saving every model, wants to reproduce or re-load a trained model, mentions sweeps, run records, seeds, stability, checkpoint naming, `model.save`, or `-v1.ckpt` files, or asks what has been run so far — even if reproducibility is never named.
 ---
@@ -11,7 +12,7 @@ description: Reproducibility discipline for InterScale training runs and sweeps 
 2. `config_files/registry.yaml` — the dataset/task pairs that exist and how configs layer.
 3. `references/sweeps.md` (this skill) — per-stage commands and the checkpoint-cleanup recipe.
 4. `references/artifacts.md` (this skill) — what each saved file is and how to verify a set agrees.
-5. `.claude/background.md` — only when the run's *scientific* framing matters, not its bookkeeping.
+5. `.claude/background.md` — only when the run's _scientific_ framing matters, not its bookkeeping.
 
 Paths written `references/...` and `templates/...` below are relative to this skill's own
 directory, so they stay correct if it is moved or renamed.
@@ -22,8 +23,8 @@ before trusting the surrounding claim.
 ## What this skill is for
 
 Making any InterScale number re-derivable — without keeping every model that ever trained.
-Most runs do not need a checkpoint. A hyperparameter trial exists to produce a *ranking*; a
-parameter-scaling run exists to produce a *point on a curve*. Only runs you will genuinely load
+Most runs do not need a checkpoint. A hyperparameter trial exists to produce a _ranking_; a
+parameter-scaling run exists to produce a _point on a curve_. Only runs you will genuinely load
 again are worth the disk and the ambiguity.
 
 The durable output of a stage is therefore its **record**, not its weights.
@@ -54,12 +55,12 @@ code:
 for what they mask rather than for the regression, because the masking granularity is the
 thing that distinguishes them (`CLAUDE.md` § Masking):
 
-| registry task key | directory |
-| --- | --- |
-| `graph_clas` | `graph_classification` |
-| `node_ct`, `node_clas` | `node_classification` |
-| `node_reg` | `node_mask` — masked reconstruction, whole cells blanked |
-| `node_reg_genemask` | `node_genemask` — masked reconstruction, single `(cell, gene)` entries |
+| registry task key      | directory                                                              |
+| ---------------------- | ---------------------------------------------------------------------- |
+| `graph_clas`           | `graph_classification`                                                 |
+| `node_ct`, `node_clas` | `node_classification`                                                  |
+| `node_reg`             | `node_mask` — masked reconstruction, whole cells blanked               |
+| `node_reg_genemask`    | `node_genemask` — masked reconstruction, single `(cell, gene)` entries |
 
 **`model.save` is derived, never written per pair.** `registry.yaml` declares the root and the
 task directory names once:
@@ -80,7 +81,7 @@ An explicit `model.save` still wins wherever one is set — in a pair's `overrid
 sweep yaml, which is how a sweep redirects its trials into `_scratch/`.
 
 The dataset files keep a dataset-level `save:` as a fallback for `--cfg` one-offs, which bypass
-the registry entirely; without it such a run would write nothing *and* silently report
+the registry entirely; without it such a run would write nothing _and_ silently report
 final-epoch metrics. Registry-resolved runs ignore it, since the derived value is applied last.
 
 `_scratch/` is a **sibling** of `models/`, never a subdirectory of it, so deleting a scratch
@@ -106,11 +107,11 @@ Two consequences, both load-bearing:
 
 A `(dataset, task)` pair is normally taken through these in order. They differ in what survives.
 
-| Stage | Decides | Keep checkpoints? | What the record gains |
-| --- | --- | --- | --- |
-| **1. Hyperparameter** | which config to carry forward | **No** | ranking of configs tried, sweep id, chosen config |
-| **2. Robustness** | how stable that config is across seeds | **Yes** | mean ± sd per seed, checkpoint paths |
-| **3. Parameter** | performance vs model size | **No** | metric against `total_parameters`, per point |
+| Stage                 | Decides                                | Keep checkpoints? | What the record gains                             |
+| --------------------- | -------------------------------------- | ----------------- | ------------------------------------------------- |
+| **1. Hyperparameter** | which config to carry forward          | **No**            | ranking of configs tried, sweep id, chosen config |
+| **2. Robustness**     | how stable that config is across seeds | **Yes**           | mean ± sd per seed, checkpoint paths              |
+| **3. Parameter**      | performance vs model size              | **No**            | metric against `total_parameters`, per point      |
 
 Only stage 2 produces models you will load again — the reconstructions, attention extraction and
 gene-loading analyses all run off those checkpoints. Stages 1 and 3 are answered entirely by
@@ -155,7 +156,9 @@ Best-epoch selection stays intact, and nothing durable accumulates.
 ```yaml
 # in the sweep yaml, as a single-valued grid parameter
 model.save:
-  values: ["/lustre/groups/ml01/projects/2024_spatial_long_range_GT_francesca.drummer/results/revisions/_scratch/<dataset>/<task>/"]   # trailing slash required
+  values: [
+      "/lustre/groups/ml01/projects/2024_spatial_long_range_GT_francesca.drummer/results/revisions/_scratch/<dataset>/<task>/",
+    ] # trailing slash required
 ```
 
 The trailing slash is not cosmetic: the path is built by string concatenation
@@ -205,7 +208,7 @@ silent. This matters only for stage 2, since it is the only stage that keeps fil
 
 ## Running a stage
 
-**1 — Fix the stage.** Write the stage's header block in the task record *before* launching:
+**1 — Fix the stage.** Write the stage's header block in the task record _before_ launching:
 which of the three stages, what it decides, which config it starts from, where `model.save`
 points, and whether that directory is scratch or permanent.
 
@@ -225,7 +228,7 @@ equivalent. Record `git rev-parse --short HEAD` and whether the tree was dirty.
 
 **3 — Launch.** `set_full_reproducibility(cfg.optim.seed)` seeds `random`, `numpy`, `torch` and
 CUDA and sets `cudnn.deterministic = True`, `benchmark = False` (`main.py:36`). Determinism holds
-per seed *on the same hardware and library versions*, so note the GPU in the record. With
+per seed _on the same hardware and library versions_, so note the GPU in the record. With
 `wandb.use: true` each run logs under the filename prefix, and `total_parameters` /
 `trainable_parameters` are logged automatically (`_training.py:238-240`) — stage 3's x-axis needs
 no extra instrumentation.
@@ -243,7 +246,7 @@ required before any stage-2 number enters the record.
 see the next section.
 
 **6 — Evaluation outputs.** A figure and the table behind it go together in
-`figures/<dataset>/<task>/`, with arm and seed as *columns* in the table, not only in its
+`figures/<dataset>/<task>/`, with arm and seed as _columns_ in the table, not only in its
 filename. Figure scripts live in `scripts/`, listed in `scripts/README.md`.
 
 ## The task record
@@ -256,7 +259,7 @@ GitHub. It is the thing that outlives the checkpoints: it survives scratch clean
 carries the links to every model and figure the pair produced, so a figure can always be traced
 back to the run that made it.
 
-Because it is the only artifact *not* on lustre, it is also the only one with no second copy —
+Because it is the only artifact _not_ on lustre, it is also the only one with no second copy —
 worth keeping in mind when the configs and scripts move to `InterScale_reproducibility`. Each stage appends its own section; nothing is overwritten. When a stage is re-run the
 old section stays and is marked superseded, with one line saying why.
 

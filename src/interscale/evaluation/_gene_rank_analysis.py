@@ -1,7 +1,7 @@
 import numpy as np
 import pandas as pd
-from anndata import AnnData
 import torch
+from anndata import AnnData
 from scipy.sparse import issparse
 from scipy.stats import rankdata
 
@@ -81,7 +81,6 @@ def _predict_gene_metric(
     return pd.DataFrame({"gene": adata.var_names, "score": scores, "rank": ranks})
 
 
-
 def calculate_gene_ranks(
     adata: AnnData,
     *,
@@ -101,7 +100,7 @@ def calculate_gene_ranks(
         adata : AnnData
             AnnData object containing the data and prediction layers
         layer_key: str, optional
-            Name of layer in adata that contains the normalized GEX values. If None, then X. 
+            Name of layer in adata that contains the normalized GEX values. If None, then X.
         layers_local_pred : str, optional
             Name of the local model prediction layer. Defaults to 'layers_local'.
         layers_global_pred : str, optional

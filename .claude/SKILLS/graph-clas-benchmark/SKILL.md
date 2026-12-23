@@ -1,4 +1,5 @@
 ---
+
 name: graph-clas-benchmark
 description: Benchmark graph-label classification (one condition label per sliding window/sample) for the three InterScale manuscript arms — GCN (LocalModel), PCATransformer (GlobalModel + PCA) and InterScale (CombinedModel) — on a registered dataset, from the stage-1 hyperparameter sweep through the stage-2 five-seed sweep to a notebook with per-condition test-F1 bars and Welch t-test significance brackets, logged to a dataset-specific wandb project. Use this skill whenever the user wants graph classification results, a model comparison figure, "test F1 per condition", significance between GCN/PCATransformer/InterScale, stage 1 / stage 2 / seed-stability sweeps, or to repeat the melton25 graph-classification figure for another dataset (vannan25, damond19, chen22, ...), even if they only name one of the steps.
 ---
@@ -21,11 +22,11 @@ figure is also saved to `InterScale_reproducibility/figures/<dataset>/graph_clas
 
 ## The three arms
 
-| label in figure | `MODEL_TYPE` | what trains | config detail |
-|---|---|---|---|
-| GCN | `LocalModel` | local GCN only | global keys dropped from the sweep automatically |
-| PCATransformer | `GlobalModel` | transformer on PCA of expression | `scripts/sweep_graph_clas.sh` adds `--set model.global_component.parameters.type_gex_embedding=PCA` in both stages |
-| InterScale | `CombinedModel` | GCN → transformer | `type_gex_embedding` stays None |
+| label in figure | `MODEL_TYPE`    | what trains                      | config detail                                                                                                      |
+| --------------- | --------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| GCN             | `LocalModel`    | local GCN only                   | global keys dropped from the sweep automatically                                                                   |
+| PCATransformer  | `GlobalModel`   | transformer on PCA of expression | `scripts/sweep_graph_clas.sh` adds `--set model.global_component.parameters.type_gex_embedding=PCA` in both stages |
+| InterScale      | `CombinedModel` | GCN → transformer                | `type_gex_embedding` stays None                                                                                    |
 
 `scripts/sweep_graph_clas.sh` drives everything; one invocation handles one arm and one step.
 Give every step of an arm the same `MODEL_TYPE` and every step of the benchmark the same

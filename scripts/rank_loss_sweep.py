@@ -74,7 +74,7 @@ SHORT = {a: a.split(".")[-1] for a in AXES}
 
 
 def _flatten(node, prefix=""):
-    """wandb stores the whole nested cfg; flatten it to the dotted names the sweep declares."""
+    """Wandb stores the whole nested cfg; flatten it to the dotted names the sweep declares."""
     out = {}
     for key, value in (node or {}).items():
         name = f"{prefix}{key}"
@@ -136,7 +136,9 @@ def main():
     n_all = len(df)
     df = df[df.state == "finished"].copy()
     print(f"sweep {args.sweep_id}  ({sweep.config.get('name')})")
-    print(f"  {len(df)} finished of {n_all} trials;  ranked on {args.metric};  guard {args.guard_metric} >= {args.guard:+.4f}\n")
+    print(
+        f"  {len(df)} finished of {n_all} trials;  ranked on {args.metric};  guard {args.guard_metric} >= {args.guard:+.4f}\n"
+    )
     if df.empty:
         return
 
@@ -209,7 +211,13 @@ def main():
             f"{args.guard_metric} {best[args.guard_metric]:+.4f}   "
             f"dR2 {best[args.guard_metric] - args.guard:+.4f}"
         )
-        for extra in ("val_concordance_corr", "val_cosine_similarity", "val_mse", "val_masked_pearson_corr", "val_masked_r2"):
+        for extra in (
+            "val_concordance_corr",
+            "val_cosine_similarity",
+            "val_mse",
+            "val_masked_pearson_corr",
+            "val_masked_r2",
+        ):
             if pd.notna(best.get(extra)):
                 print(f"  {extra} {best[extra]:+.4f}")
         print(f"  stopped at epoch {best.get('epoch')}   {best['url']}")
