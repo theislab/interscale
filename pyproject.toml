@@ -38,7 +38,9 @@ dependencies = [
   # for debug logging (referenced from the issue template)
   "session-info2",
   "squidpy>=1.7",
-  "torch>=2",
+  # torch 2.16 removed torch.jit.script, which torch-geometric <= 2.8.1 calls at import time.
+  # Lift the cap once a torch-geometric release supports torch 2.16.
+  "torch>=2,<2.16",
   "torch-geometric>=2",
   "torchmetrics>=1.8",
   "wandb",
