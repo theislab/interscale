@@ -9,6 +9,7 @@ description: Implement and evaluate a learnable per-donor gene bias in the Inter
 ## Read first
 
 Before touching code, read in this order:
+
 1. `CLAUDE.md` (repo root) — config system, model/module hierarchy, data pipeline.
 2. `.claude/background.md` — why local/global decoders are separate; the bias must not break that.
 3. The module docstring of `src/interscale/tl/masking.py` — mask strategies, `MASK_VALUE`, `entry_mask`.
@@ -130,6 +131,7 @@ class DonorBias(nn.Module):
 ```
 
 Wiring:
+
 - Instantiate in `DualDecoderCombinedModule` (and `CombinedModule` / `BaseModule` for single-decoder
   runs) only when `cfg.model.decoder.donor_bias` is true. With the flag off, behaviour and
   `state_dict` keys must be identical to `main`.
