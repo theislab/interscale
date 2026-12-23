@@ -8,4 +8,5 @@ Our tutorials demonstrate the practical application of InterScale to analyse the
 0_setup_legnini
 1_model_training
 2_gene_level_evaluation
+3_attention_matrix_tasks
 ```
