@@ -20,7 +20,7 @@ dataset:
   prediction_task: regression
   prediction_level: node
   layer_key: log1p_norm
-  sample_key: ['sample']
+  sample_key: ["sample"]
   spatial_neigbors_kwargs:
     radius: 200
     library_key: sample
