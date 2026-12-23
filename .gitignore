@@ -3,15 +3,12 @@
 __pycache__/
 *.py[cod]
 
-# ignore ALL .out files
+# output files
 *.out
 *.csv
-*.png
 *.yaml
 *.log
 *.txt
-*.pyc
-*.cpython-310
 *.sh
 
 # ignore ALL files in ANY directory named
@@ -28,4 +25,7 @@ src/confi_files/
 InterScale_hyperparameter_sweep/
 src/interscale/tmp/
 src/interscale/logs/
-CLAUDE.md
+CLAUDE.local.md
+
+# Revision run records: kept in the working tree so they open easily, never pushed.
+records/

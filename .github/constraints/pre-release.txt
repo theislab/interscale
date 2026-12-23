@@ -1,0 +1,5 @@
+# Applied to the pre-release test job only, through UV_CONSTRAINT in pyproject.toml.
+# numpy 2.6.0rc1 no longer exports NDArray from the private numpy._typing._array_like,
+# which scanpy <= 1.13.1 imports, so `import scanpy` fails. Remove this file and its
+# env var once a scanpy release imports NDArray from numpy.typing.
+numpy<2.6

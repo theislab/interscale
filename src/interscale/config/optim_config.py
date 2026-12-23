@@ -19,8 +19,13 @@ def get_optim_cfg(cfg):
     cfg.optim.lr_max_epochs = 100
     cfg.optim.wd = 1e-4
     cfg.optim.loss = "GaussianNLL"  # classification: [CrossEntropy, WeightedCE], regression: [MSELoss, GaussianNLL, SmoothL1, BalancedPearsonCorrelationLoss, SCELoss]
+    cfg.optim.sce_alpha = 3.0
     cfg.optim.seed = 40
     cfg.optim.cross_corr = "cell"  # Currently cell is the only one that really works
     cfg.optim.n_epochs = 100
     cfg.optim.early_stopping = True
+    cfg.optim.patience = 5  # EarlyStopping patience in epochs
+    cfg.optim.min_delta = 0.0  # EarlyStopping min_delta
+    cfg.optim.min_epochs = 40
+    cfg.optim.monitor = "auto"
     return cfg

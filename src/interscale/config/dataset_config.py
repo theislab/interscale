@@ -9,7 +9,9 @@ def get_dataset_cfg(cfg):
     sample_key: list of keys in adata.obs to split the data into PyG Data objects (e.i. sliding_window, FOV, sample etc)
     num_features: number of gene expressions (added in prepare_geome_function)
     num_features: number of classes in prediction_obs (added in prepare_geome_function)
-    pct_mask_nodes: percentage of single nodes to mask during training in a graph
+    mask_strategy: granularity of the reconstruction corruption, "node" or "gene"
+    mask_percentage: Bernoulli masking probability -- per cell under mask_strategy "node",
+        per (cell, gene) entry under "gene"
     """
     cfg.dataset = CN()
 
@@ -30,7 +32,9 @@ def get_dataset_cfg(cfg):
     cfg.dataset.num_features = -1
     cfg.dataset.num_classes = -1
 
-    cfg.dataset.pct_mask_nodes = 0.2
+    cfg.dataset.mask_strategy = "node"
+    cfg.dataset.mask_percentage = 0.2
+    cfg.dataset.mask_value = -1.0
 
     # Segmentation robustness parameters
     cfg.dataset.segmentation_robustness = None  # [node_fraction, overflow_fraction] or None
