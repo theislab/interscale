@@ -101,8 +101,12 @@ envs.hatch-test.overrides.matrix.deps.env-vars = [
 # hatch installs with `uv pip`, which does not read [tool.uv] sources, so the pre-release
 # matrix -- the only one that can resolve scanpy 1.13 -- needs squidpy's git main spelled out
 # again here. Drop it together with sources.squidpy below once squidpy > 1.8.3 ships.
+# numpy 2.6.0rc1 no longer exports NDArray from the private numpy._typing._array_like, which
+# scanpy <= 1.13.1 (and its main branch) imports in preprocessing/_simple.py, so `import scanpy`
+# fails. Drop the numpy cap once a scanpy release imports NDArray from numpy.typing.
 envs.hatch-test.overrides.matrix.deps.extra-dependencies = [
   { value = "squidpy @ git+https://github.com/scverse/squidpy@main", if = [ "pre" ] },
+  { value = "numpy<2.6", if = [ "pre" ] },
 ]
 envs.hatch-test.dependency-groups = [ "dev", "test" ]
 
