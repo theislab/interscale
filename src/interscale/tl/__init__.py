@@ -15,7 +15,7 @@ from .masking import (
     attn_mask_diagonal,
     create_transformer_attention_mask_from_edges,
     masked_loss,
-    masked_row_std,
+    masked_row_var,
     sample_gene_mask,
     sample_node_mask,
 )
@@ -33,7 +33,7 @@ __all__ = [
     "SelfAttentionRelevance",
     "apply_mask",
     "masked_loss",
-    "masked_row_std",
+    "masked_row_var",
     "sample_node_mask",
     "sample_gene_mask",
     "MASK_STRATEGIES",
