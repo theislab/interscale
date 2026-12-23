@@ -37,6 +37,9 @@ class CombinedModel(NodeMaskingTrainingPlan, BaseModel):
                 decoder_hidden_dims=self._cfg.model.decoder.hidden_dims,
                 mask_percentage=self._cfg.dataset.mask_percentage,
                 mask_strategy=self._cfg.dataset.mask_strategy,
+                mask_value=self._cfg.dataset.mask_value,
+                output_bias_init=self._train_gene_means(),
+                offset_weight_scale=self._cfg.model.decoder.offset_weight_scale,
             )
         else:
             self.module = CombinedModule(
@@ -49,6 +52,9 @@ class CombinedModel(NodeMaskingTrainingPlan, BaseModel):
                 decoder_hidden_dims=self._cfg.model.decoder.hidden_dims,
                 mask_percentage=self._cfg.dataset.mask_percentage,
                 mask_strategy=self._cfg.dataset.mask_strategy,
+                mask_value=self._cfg.dataset.mask_value,
+                output_bias_init=self._train_gene_means(),
+                offset_weight_scale=self._cfg.model.decoder.offset_weight_scale,
             )
 
         self._model_summary_string = self._model_summary_string + self.module.get_model_summary()

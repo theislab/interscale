@@ -41,6 +41,9 @@ class DualDecoderCombinedModule(BaseModule):
             decoder_hidden_dims=cfg.model.decoder.hidden_dims,
             mask_percentage=self.mask_percentage,
             mask_strategy=self.mask_strategy,
+            mask_value=self.mask_value,
+            output_bias_init=self.output_bias_init,
+            offset_weight_scale=self.offset_weight_scale,
         )
         # Global module with decoder
         self.global_module = GlobalModule.from_config(
@@ -53,6 +56,9 @@ class DualDecoderCombinedModule(BaseModule):
             decoder_hidden_dims=cfg.model.decoder.hidden_dims,
             mask_percentage=self.mask_percentage,
             mask_strategy=self.mask_strategy,
+            mask_value=self.mask_value,
+            output_bias_init=self.output_bias_init,
+            offset_weight_scale=self.offset_weight_scale,
         )
 
         # Store split point for separating concatenated predictions

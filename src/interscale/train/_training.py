@@ -147,6 +147,7 @@ class NodeMaskingTrainingPlan:
             lr=self._cfg.optim.lr,
             lr_warmup=self._cfg.optim.lr_warmup,
             lr_max_epochs=self._cfg.optim.n_epochs,
+            sce_alpha=self._cfg.optim.sce_alpha,
             patience_in_steps=steps_per_epoch,
         )
 

@@ -242,23 +242,37 @@ def test_masked_loss_gaussian_nll_uses_the_masked_row_spread():
     assert torch.isfinite(got)
 
 
-def test_masked_row_std_matches_torch_std_when_nothing_is_held_out():
-    """The masked spread must agree with the unmasked branch's torch.std on an all-True mask.
+def test_masked_row_var_matches_torch_var_when_nothing_is_held_out():
+    """The masked spread must agree with the unmasked branch's torch.var on an all-True mask.
 
     That agreement is what keeps a GaussianNLL cell-masking run and a gene-masking run on the
     same footing; if the two branches computed different quantities the arms would not be
-    comparable. (Both pass std where nn.GaussianNLLLoss documents a variance -- a pre-existing
-    bug, preserved deliberately; see masked_row_std.)
+    comparable. Both now pass a VARIANCE, which is what nn.GaussianNLLLoss documents its third
+    argument to be (fixed 2026-10-28; both previously passed a std).
     """
-    from interscale.tl.masking import masked_row_std
+    from interscale.tl.masking import masked_row_var
 
     torch.manual_seed(0)
     y = torch.randn(32, 9)
     full = torch.ones(32, 9, dtype=torch.bool)
 
-    # torch.std is Bessel-corrected, masked_row_std is not, so compare the population form.
-    expected = y.std(dim=1, keepdim=True, unbiased=False)
-    assert torch.allclose(masked_row_std(y, full), expected, atol=1e-5)
+    # torch.var is Bessel-corrected, masked_row_var is not, so compare the population form.
+    expected = y.var(dim=1, keepdim=True, unbiased=False)
+    assert torch.allclose(masked_row_var(y, full), expected, atol=1e-5)
+
+
+def test_masked_row_var_is_a_variance_not_a_std():
+    """Guards the 2026-10-28 fix: the returned spread must be var, not sqrt(var).
+
+    The regression this prevents is silent -- passing a std where GaussianNLL expects a variance
+    still trains and still produces finite losses, it just weights every row's squared error by
+    the wrong factor.
+    """
+    from interscale.tl.masking import masked_row_var
+
+    y = torch.tensor([[0.0, 2.0, 4.0, 6.0]])  # population var 5.0, std ~2.236
+    full = torch.ones_like(y, dtype=torch.bool)
+    assert torch.allclose(masked_row_var(y, full), torch.tensor([[5.0]]), atol=1e-5)
 
 
 # --------------------------------------------------------------------------- masked metrics

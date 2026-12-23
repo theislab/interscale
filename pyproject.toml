@@ -38,7 +38,9 @@ dependencies = [
   # for debug logging (referenced from the issue template)
   "session-info2",
   "squidpy>=1.7",
-  "torch>=2",
+  # torch 2.16 removed torch.jit.script, which torch-geometric <= 2.8.1 calls at import time.
+  # Lift the cap once a torch-geometric release supports torch 2.16.
+  "torch>=2,<2.16",
   "torch-geometric>=2",
   "torchmetrics>=1.8",
   "wandb",
@@ -93,8 +95,12 @@ envs.hatch-test.matrix = [
 ]
 # If the matrix variable `deps` is set to "pre",
 # set the environment variable `UV_PRERELEASE` to "allow".
+# UV_CONSTRAINT caps numpy below 2.6 for the pre-release job; the file says why. It must act
+# during resolution: added afterwards as an extra dependency, numpy is downgraded but the old
+# numba beta that was resolved against numpy 2.6 stays, and it does not import on numpy 2.5.
 envs.hatch-test.overrides.matrix.deps.env-vars = [
   { key = "UV_PRERELEASE", value = "allow", if = [ "pre" ] },
+  { key = "UV_CONSTRAINT", value = "{root}/.github/constraints/pre-release.txt", if = [ "pre" ] },
 ]
 # hatch installs with `uv pip`, which does not read [tool.uv] sources, so the pre-release
 # matrix -- the only one that can resolve scanpy 1.13 -- needs squidpy's git main spelled out

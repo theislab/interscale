@@ -111,7 +111,7 @@ pyg_data_list, _ = prepare_geome_dataset(adata, cfg)
 dm = GraphAnnDataModule(datas=pyg_data_list,
                         num_workers=1,
                         batch_size=int(cfg.dataset.batch_size),
-                        pct_mask_nodes=cfg.dataset.pct_mask_nodes,
+                        mask_percentage=cfg.dataset.mask_percentage,
                         learning_type="node")
 
 # Train the model

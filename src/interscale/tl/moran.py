@@ -258,6 +258,11 @@ def delta_from_profile(profile: pd.DataFrame, split: float) -> pd.DataFrame:
       so the slopes (ΔI per doubling) are the comparable quantities.
     - ``rel_local = delta_local / I(s_min)``, ``rel_global = delta_global / I(split)``: fraction of the
       autocorrelation lost in each range, independent of how strongly autocorrelated the feature is overall.
+    - ``chord_gap``: on a log2 scale axis, the straight line (chord) from ``I(s_min)`` to ``I(s_max)`` minus
+      ``I(split)``, i.e. how far the curve sags below (convex, > 0: local pattern) or bulges above (concave, < 0:
+      tissue-scale pattern) a decay with no preferred scale. It is the local index rescaled,
+      ``chord_gap = (slope_local - slope_global) * L1 * L2 / (L1 + L2)`` with ``L1 = log2(split / s_min)`` and
+      ``L2 = log2(s_max / split)``; for a split at the log-midpoint (e.g. 4 / 16 / 64) the factor is 1.
 
     Parameters
     ----------
@@ -289,6 +294,8 @@ def delta_from_profile(profile: pd.DataFrame, split: float) -> pd.DataFrame:
     out["slope_global"] = out["delta_global"] / np.log2(s_max / split)
     out["rel_local"] = out["delta_local"] / out["I_min"]
     out["rel_global"] = out["delta_global"] / out["I_split"]
+    frac = np.log2(split / s_min) / np.log2(s_max / s_min)  # position of the split on the log2 axis
+    out["chord_gap"] = out["I_min"] - frac * out["delta_total"] - out["I_split"]
     return out.reset_index()
 
 
@@ -344,7 +351,7 @@ def moran_scale(
       ``per_library``).
     - ``profile_per_library``: as ``profile``, per library (only if ``per_library``).
     - ``stats``: one row per feature with ``auc``, ``auc_norm``, ``I_min``, ``I_split``, ``I_max``, ``delta_*``,
-      ``slope_*``, ``rel_*`` and ``local_index``.
+      ``slope_*``, ``rel_*``, ``chord_gap`` and ``local_index``.
     - ``params``: the parameters (``graph``, ``scale_col``, ``scales``, ``split``, ...).
 
     Otherwise, stores this dict in ``adata.uns[key_added]`` and returns ``None``.

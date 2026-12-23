@@ -5,7 +5,7 @@ import pytorch_lightning as L
 import torch
 
 from interscale.nn import LinearDecoder, LinearLSEDecoder, NonLinearDecoder
-from interscale.tl.masking import MASK_STRATEGIES, apply_mask
+from interscale.tl.masking import MASK_STRATEGIES, MASK_VALUE, apply_mask
 
 
 class BaseModule(L.LightningModule, ABC):
@@ -22,6 +22,9 @@ class BaseModule(L.LightningModule, ABC):
         dual_decoder: bool = False,
         mask_percentage: float = 0.0,
         mask_strategy: Literal["node", "gene"] = "node",
+        mask_value: float = MASK_VALUE,
+        output_bias_init: torch.Tensor | None = None,
+        offset_weight_scale: float = 0.01,
         type_gex_embedding: Literal["PCA", "NMF", "scvi"] | None = None,
     ):
         """
@@ -65,6 +68,13 @@ class BaseModule(L.LightningModule, ABC):
         if mask_strategy not in MASK_STRATEGIES:
             raise ValueError(f"mask_strategy must be one of {MASK_STRATEGIES}, got {mask_strategy!r}.")
         self.mask_strategy = mask_strategy
+        # Ablation hook only; -1 is the production value. See tl.masking's module docstring.
+        self.mask_value = mask_value
+        # Per-gene offset for the decoder's output bias, or None. Kept as a plain attribute so a
+        # combined module can hand it on to the sub-modules that actually own the decoders -- the
+        # container itself is built with decoder_type=None.
+        self.output_bias_init = output_bias_init
+        self.offset_weight_scale = offset_weight_scale
         self.type_gex_embedding = type_gex_embedding
         # `masked_nodes` means "the reconstruction input is corrupted at all", not "whole cells
         # are blanked". Both strategies set it: under gene masking every cell is a supervision
@@ -92,6 +102,15 @@ class BaseModule(L.LightningModule, ABC):
         else:
             raise ValueError(f"Decoder {self.decoder_type} not found.")
 
+        # Start the decoder at the per-gene mean rather than at zero. No-op when the container
+        # owns no decoder (decoder_type=None) or when cfg.model.decoder.mean_offset is False.
+        if self.decoder is not None and output_bias_init is not None:
+            if output_bias_init.shape != (self.n_output,):
+                raise ValueError(
+                    f"output_bias_init must have shape ({self.n_output},), got {tuple(output_bias_init.shape)}."
+                )
+            self.decoder.set_output_bias(output_bias_init, weight_scale=offset_weight_scale)
+
     def _common_step_masking(self, batch):
         """Corrupt the reconstruction input of the batch.
 
@@ -113,7 +132,7 @@ class BaseModule(L.LightningModule, ABC):
             same row indices they apply to ``y_true``.
         """
         if self.masked_nodes:
-            batch_masked, mask_idx, entry_mask = apply_mask(batch, self.mask_strategy)
+            batch_masked, mask_idx, entry_mask = apply_mask(batch, self.mask_strategy, self.mask_value)
         else:
             mask_idx = torch.arange(batch.x.shape[0], device=batch.x.device)
             batch_masked = batch
