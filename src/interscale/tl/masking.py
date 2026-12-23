@@ -115,7 +115,7 @@ def sample_gene_mask(
     return mask
 
 
-def apply_mask(batched_data: Batch, mask_strategy: str = "node"):
+def apply_mask(batched_data: Batch, mask_strategy: str = "node", mask_value: float = MASK_VALUE):
     """Corrupt ``batched_data.x`` at the granularity named by ``mask_strategy``.
 
     Under ``"gene"`` the batch's ``gene_mask`` ``[N, G]`` selects the entries to overwrite, and it
@@ -132,6 +132,12 @@ def apply_mask(batched_data: Batch, mask_strategy: str = "node"):
         batched_data (Batch): batch carrying ``.mask`` ``[N]``, plus ``.gene_mask`` ``[N, G]`` when
             ``mask_strategy == "gene"``.
         mask_strategy: one of :data:`MASK_STRATEGIES`.
+        mask_value: the fill written into masked positions. Defaults to :data:`MASK_VALUE` (-1),
+            which is what every production run uses -- see the module docstring for why. It is a
+            parameter ONLY so the fill can be ablated on a panel where -1 has not been measured;
+            the legnini23 measurement behind the default was taken under *gene* masking on 88
+            genes, and the fill vector's magnitude grows with the gene count while a sparse cell's
+            does not. Do not change the default.
 
     Returns
     -------
@@ -164,14 +170,14 @@ def apply_mask(batched_data: Batch, mask_strategy: str = "node"):
         assert mask_strategy == "node", "mask_strategy='gene' but the batch carries no gene_mask."
         mask = batched_data.mask
         mask_idx = torch.where(mask == 1)[0]  # TODO into 2D array [B, N_batched_nodes]
-        masked_values[mask] = MASK_VALUE
+        masked_values[mask] = mask_value
         entry_mask = None
     else:
         gene_mask = gene_mask.bool()
         assert gene_mask.shape == batched_data.x.shape, (
             f"Mismatch: gene_mask.shape: {tuple(gene_mask.shape)}, x.shape: {tuple(batched_data.x.shape)}"
         )
-        masked_values[gene_mask] = MASK_VALUE
+        masked_values[gene_mask] = mask_value
         mask_idx = torch.where(gene_mask.any(dim=1))[0]
         entry_mask = gene_mask
 
@@ -187,27 +193,38 @@ def apply_mask(batched_data: Batch, mask_strategy: str = "node"):
 _ROW_STRUCTURED_LOSSES = ("SCELoss", "SCE_EntropyATT_Loss", "BalancedPearsonCorrelationLoss")
 
 
-def masked_row_std(y: torch.Tensor, entry_mask: torch.Tensor, eps: float = 1e-8) -> torch.Tensor:
-    """Per-row standard deviation of ``y`` over the masked entries only, shape ``[N, 1]``.
+def masked_row_var(y: torch.Tensor, entry_mask: torch.Tensor, eps: float = 1e-8) -> torch.Tensor:
+    """Per-row VARIANCE of ``y`` over the masked entries only, shape ``[N, 1]``.
 
-    Note: this is the *spread* argument the existing ``GaussianNLL`` branch passes, and it is
-    deliberately std, not variance. ``nn.GaussianNLLLoss`` documents its third argument as a
-    variance, and the pre-existing unmasked branch has always passed ``torch.std(...)`` there --
-    a real bug, but one the published cell-masking runs were trained with. Matching it keeps the
-    two masking arms comparable; fix both call sites together, never just this one, or the
-    ablation stops being an ablation.
+    This is the third argument ``nn.GaussianNLLLoss`` takes, which its documentation defines as a
+    **variance**.
+
+    FIXED 2026-10-28 (was ``masked_row_std``, returning a standard deviation). Both this and the
+    unmasked branch in :func:`_plain_loss` previously passed a std where a variance was expected --
+    a real bug, kept for a time only because the published cell-masking runs were trained with it.
+    Both call sites were corrected together, as the old docstring required: fixing one alone would
+    have made the two masking arms incomparable.
+
+    What this changes: GaussianNLL weights the squared error by ``1/(2*var)`` and adds
+    ``log(var)/2``. Passing std where variance belongs understated the spread for values below 1
+    (var < std when std < 1) and overstated it above 1, so the per-row weighting was wrong by a
+    factor of ``std``. On a log1p layer, row spreads are below 1, so the old call made the loss
+    *over*-confident. **GaussianNLL numbers from before this date are not comparable with numbers
+    after it.**
     """
     m = entry_mask.to(y.dtype)
     n = m.sum(dim=1, keepdim=True).clamp(min=1)
     mean = (y * m).sum(dim=1, keepdim=True) / n
     var = (((y * m) ** 2).sum(dim=1, keepdim=True) / n - mean**2).clamp(min=0)
-    return var.sqrt().clamp(min=eps)
+    return var.clamp(min=eps)
 
 
 def _plain_loss(loss_fn, loss_type: str, y_pred: torch.Tensor, y_true: torch.Tensor):
     """``loss_fn`` over everything it is given, with GaussianNLL's third argument supplied."""
     if loss_type == "GaussianNLL":
-        return loss_fn(y_pred, y_true, torch.std(y_true, dim=1, keepdim=True))
+        # VARIANCE, which is what nn.GaussianNLLLoss documents its third argument to be.
+        # Fixed 2026-10-28 (was torch.std); see masked_row_var for what this changes.
+        return loss_fn(y_pred, y_true, torch.var(y_true, dim=1, keepdim=True).clamp(min=1e-8))
     return loss_fn(y_pred, y_true)
 
 
@@ -253,9 +270,14 @@ def masked_loss(loss_fn, loss_type: str, y_pred: torch.Tensor, y_true: torch.Ten
         m = entry_mask.to(y_pred.dtype)
         return loss_fn(y_pred * m, y_true * m)
 
+    if loss_type == "NB":
+        # Hand the mask through rather than selecting entries: NBLoss applies it after computing
+        # per-entry log-probabilities, keeping its per-gene theta aligned.
+        return loss_fn(y_pred, y_true, entry_mask)
+
     if loss_type == "GaussianNLL":
-        # std, matching the unmasked branch above -- see masked_row_std for why.
-        spread = masked_row_std(y_true, entry_mask).expand_as(y_true)
+        # Variance, matching the unmasked branch above -- see masked_row_var.
+        spread = masked_row_var(y_true, entry_mask).expand_as(y_true)
         return loss_fn(y_pred[entry_mask], y_true[entry_mask], spread[entry_mask])
 
     # Element-wise criteria (MSELoss, SmoothL1, ...) reduce over whatever they are given, so

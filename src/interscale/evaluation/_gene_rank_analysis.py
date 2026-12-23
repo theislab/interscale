@@ -143,8 +143,8 @@ def calculate_gene_ranks(
 
     # Print top genes if top_n is specified
     if top_n is not None:
-        top_local_genes = merged_df.nsmallest(top_n, "Rank Difference")  # More local-driven
-        top_global_genes = merged_df.nlargest(top_n, "Rank Difference")  # More global-driven
+        top_local_genes = merged_df.nlargest(top_n, "Rank Difference")  # local rank above global rank
+        top_global_genes = merged_df.nsmallest(top_n, "Rank Difference")  # global rank above local rank
         top_best_genes = merged_df.nlargest(top_n, "Avg Rank")  # Best overall predicted genes
 
         print(f"\nTop {top_n} Local-Driven Genes:\n", top_local_genes[["gene", "Local Rank", "Global Rank"]])

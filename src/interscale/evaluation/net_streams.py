@@ -163,9 +163,9 @@ def _compute_vector_fields(
         M_net = M - M.T
 
         if inter_only:
-            types = adata_win.obs[cell_type_col].astype(str).values
+            types = np.asarray(adata_win.obs[cell_type_col], dtype=str)
             type_matrix = types[:, None] != types[None, :]
-            M_net_values = M_net.values
+            M_net_values = M_net.to_numpy(copy=True)
             M_net_values[~type_matrix] = 0
             M_net = pd.DataFrame(M_net_values, index=M_net.index, columns=M_net.columns)
 
@@ -210,6 +210,7 @@ def plot_all_spatial_net_streams(
     fov_id,
     fov_key="fov",
     window_key="sliding_window_assignment",
+    attn_matrix_key="_attn_matrix",
     cell_type_col="cell_type_coarse",
     grid_res=50,
     max_dist=None,
@@ -239,6 +240,10 @@ def plot_all_spatial_net_streams(
         Key in `adata.obs` identifying FOVs. Defaults to "fov".
     window_key : str
         Key identifying local windows for flow computation.
+    attn_matrix_key : str
+        Key in `adata.obsm` holding the attention matrix. Defaults to "_attn_matrix"; use a
+        model-/seed-prefixed key (e.g. "40_attn_matrix") when more than one model's attention is
+        stored on the same AnnData.
     cell_type_col : str
         Column in `adata.obs` with cell type labels.
     grid_res : int
@@ -281,7 +286,17 @@ def plot_all_spatial_net_streams(
         max_dist = (X_lin.max() - X_lin.min()) * k_dist
 
     U_dict, V_dict = _compute_vector_fields(
-        adata_slice, categories, window_key, cell_type_col, cell_list, sf, grid_x, grid_y, max_dist, inter_only
+        adata_slice,
+        categories,
+        window_key,
+        attn_matrix_key,
+        cell_type_col,
+        cell_list,
+        sf,
+        grid_x,
+        grid_y,
+        max_dist,
+        inter_only,
     )
 
     if return_streams:
@@ -299,6 +314,7 @@ def plot_all_spatial_net_streams(
         library_id=[fov_id],
         ax=ax,
         spatial_key="spatial",
+        shape=None,
         img=False,
         **kwargs,
     )
@@ -450,6 +466,7 @@ def plot_flow_clusters(cluster_grid, X_lin, Y_lin, adata_slice, fov_id, fov_key=
         library_id=[fov_id],
         ax=ax,
         spatial_key="spatial",
+        shape=None,
         alpha=0.4,
         img=False,
         title=f"Unsupervised Flow Domains (n={len(np.unique(cluster_grid))})",

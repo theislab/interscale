@@ -445,6 +445,59 @@ class BaseModel(metaclass=BaseModelMeta):
     def train(self):
         """Trains the model."""
 
+    def _train_gene_means(self) -> torch.Tensor | None:
+        """Per-gene mean of the configured expression layer over the TRAIN split.
+
+        Used to initialise the decoder's output bias when ``cfg.model.decoder.mean_offset`` is
+        True, so the decoder starts at the constant per-gene-mean predictor. Returns ``None``
+        when the flag is off, or for a classification task, where the decoder's outputs are
+        class logits and a per-gene mean is meaningless.
+
+        The TRAIN split only: taking the mean over all cells would leak val/test expression into
+        the model's initialisation.
+
+        Returns
+        -------
+        torch.Tensor or None
+            Float32 tensor of shape ``[n_genes]``.
+        """
+        if not self._cfg.model.decoder.mean_offset:
+            return None
+        if self.prediction_task != "regression":
+            logger.warning("decoder.mean_offset is True but the task is %s; ignoring.", self.prediction_task)
+            return None
+
+        obs = self._adata.obs
+        split_col = self._cfg.dataset.split_key
+        if split_col is not None and split_col in obs:
+            rows = (obs[split_col].astype(str) == "train").to_numpy()
+        else:
+            logger.warning("split_key '%s' not in adata.obs -- mean offset uses all cells.", split_col)
+            rows = np.ones(len(obs), dtype=bool)
+        if not rows.any():
+            raise ValueError(f"No observations with {split_col} == 'train'; cannot compute the mean offset.")
+
+        layer_key = self._cfg.dataset.layer_key
+        matrix = self._adata.layers[layer_key] if layer_key is not None else self._adata.X
+        means = np.asarray(matrix[rows].mean(axis=0)).ravel()
+
+        # NBLoss applies softplus to the decoder output, so the anchor has to live in PRE-softplus
+        # space or it lands in the wrong place: softplus(0.4) = 0.91, not 0.4. The inverse is
+        # exact -- softplus(log(expm1(m))) == m -- so invert the means here rather than disabling
+        # the offset for NB. Without this the NB arm has no usable anchor at all, which is what
+        # drove it to val_r2 -44.59 (val_mse 7.19 on the counts scale) in sweep y4jrhy2y.
+        if self._cfg.optim.loss == "NB":
+            means = np.log(np.expm1(np.clip(means, 1e-6, None)))
+
+        print(
+            f"decoder.mean_offset: per-gene train mean over {int(rows.sum())} cells of "
+            f"'{layer_key or 'X'}' (split '{split_col}')"
+            + (" [inverse-softplus for NB]" if self._cfg.optim.loss == "NB" else "")
+            + ", range "
+            f"[{means.min():.4f}, {means.max():.4f}], mean {means.mean():.4f}"
+        )
+        return torch.as_tensor(means, dtype=torch.float32)
+
     def _register_local_component(self) -> LocalModule:
         """Register local component based on name.
         Instance must be defined in InterScale.module.local_components.
@@ -465,6 +518,9 @@ class BaseModel(metaclass=BaseModelMeta):
                 dropout_decoder=self._cfg.model.decoder.dropout_decoder,
                 mask_percentage=self._cfg.dataset.mask_percentage,
                 mask_strategy=self._cfg.dataset.mask_strategy,
+                mask_value=self._cfg.dataset.mask_value,
+                output_bias_init=self._train_gene_means(),
+                offset_weight_scale=self._cfg.model.decoder.offset_weight_scale,
                 n_layers=self._cfg.model.local_component.parameters.num_layers,
                 hidden_dim=self._cfg.model.local_component.parameters.hidden_dim,
                 dropout_local=self._cfg.model.local_component.parameters.dropout_local,
@@ -495,6 +551,9 @@ class BaseModel(metaclass=BaseModelMeta):
                 dropout_decoder=self._cfg.model.decoder.dropout_decoder,
                 mask_percentage=self._cfg.dataset.mask_percentage,
                 mask_strategy=self._cfg.dataset.mask_strategy,
+                mask_value=self._cfg.dataset.mask_value,
+                output_bias_init=self._train_gene_means(),
+                offset_weight_scale=self._cfg.model.decoder.offset_weight_scale,
                 max_seq_len=self._cfg.model.global_component.parameters.max_seq_len,
                 n_heads=self._cfg.model.global_component.parameters.n_heads,
                 dropout_global=self._cfg.model.global_component.parameters.dropout_global,

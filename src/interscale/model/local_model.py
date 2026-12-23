@@ -35,6 +35,9 @@ class LocalModel(NodeMaskingTrainingPlan, BaseModel):
             decoder_hidden_dims=self._cfg.model.decoder.hidden_dims,
             mask_percentage=self._cfg.dataset.mask_percentage,
             mask_strategy=self._cfg.dataset.mask_strategy,
+            mask_value=self._cfg.dataset.mask_value,
+            output_bias_init=self._train_gene_means(),
+            offset_weight_scale=self._cfg.model.decoder.offset_weight_scale,
         )
 
     @torch.inference_mode()

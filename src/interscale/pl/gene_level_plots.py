@@ -1,3 +1,5 @@
+from collections.abc import Mapping
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -133,6 +135,7 @@ def gene_ranks(
     merged_df: pd.DataFrame,
     *,
     top_n: int = 5,
+    legend_kw: Mapping[str, object] | None = None,
     frame: Frame,
 ):
     """Plot gene ranks comparing local and global model predictions.
@@ -146,6 +149,9 @@ def gene_ranks(
         DataFrame with columns: gene, Local Rank, Global Rank, Rank Difference, Avg Rank
     top_n : int, optional
         Number of top genes to highlight in each category. Defaults to 5.
+    legend_kw : Mapping, optional
+        Extra arguments for ``ax.legend``, e.g. ``{"loc": "center left", "bbox_to_anchor": (1.0, 0.5)}``
+        to put the legend outside the axes, to the right.
     {frame_params}
 
     Returns
@@ -156,8 +162,8 @@ def gene_ranks(
     fontsize, legend_fontsize = 14, 12
 
     # Get top_n genes in each category
-    top_local_genes = merged_df.nsmallest(top_n, "Rank Difference")  # More local-driven
-    top_global_genes = merged_df.nlargest(top_n, "Rank Difference")  # More global-driven
+    top_local_genes = merged_df.nlargest(top_n, "Rank Difference")  # local rank above global rank
+    top_global_genes = merged_df.nsmallest(top_n, "Rank Difference")  # global rank above local rank
     top_best_genes = merged_df.nlargest(top_n, "Avg Rank")  # Best overall predicted genes
 
     # Plot all genes
@@ -196,4 +202,4 @@ def gene_ranks(
         fontsize=fontsize,
         fontweight="bold",
     )
-    ax.legend(fontsize=legend_fontsize)
+    ax.legend(**{"fontsize": legend_fontsize, **(legend_kw or {})})

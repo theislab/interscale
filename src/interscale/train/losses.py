@@ -244,3 +244,66 @@ class GaussianLoss(torch.nn.Module):
 
         neg_ll = torch.sum(neg_ll, dim=axis)  # sum across output features
         return neg_ll.mean()
+
+
+class NBLoss(torch.nn.Module):
+    """Negative-binomial negative log-likelihood on RAW COUNTS, with per-gene dispersion.
+
+    The single-cell convention (DCA, scVI): put a count distribution on counts rather than
+    regressing log-normalised values with MSE. Plain NB, not ZINB -- DCA's own authors note
+    "zero-inflation is less likely in UMI-based compared to read-based" protocols, and CosMx
+    counts molecules.
+
+    Parameterisation and its two deliberate choices:
+
+    - ``mu = softplus(y_pred)``. The decoder output is unconstrained; softplus keeps the mean
+      positive. NOTE this means ``model.decoder.mean_offset`` does NOT transfer: the offset sets
+      the decoder bias to the per-gene mean in *output* space, and softplus(0.4) = 0.91, not 0.4.
+      Use ``mean_offset: false`` with this loss, or the anchor lands in the wrong place.
+    - **No library-size conditioning.** scVI scales ``mu`` by the cell's observed library size,
+      which is standard for an autoencoder but would be LEAKAGE here: under cell masking the
+      target cell's counts are hidden from the model, and its library size is a summary of
+      exactly those hidden counts. The model must therefore learn absolute counts, which is
+      harder than the scVI setting and not directly comparable to it.
+
+    ``theta`` is a learnable per-gene dispersion. It lives on this module, so
+    ``TrainingPlan.configure_optimizers`` must include the loss's parameters -- it collects
+    ``self.module.parameters()`` only, and a dispersion that is never optimised is a silent
+    failure (the loss still trains, it just holds theta at its initialisation).
+
+    Parameters
+    ----------
+    n_genes : int
+        Number of output features, i.e. the length of the per-gene dispersion vector.
+    eps : float
+        Floor on ``mu``, for numerical stability.
+    """
+
+    def __init__(self, n_genes: int, eps: float = 1e-8):
+        super().__init__()
+        self.eps = eps
+        # exp(0) = 1; a dispersion of 1 is a geometric-ish starting point, neither Poisson-like
+        # (theta -> inf) nor extremely overdispersed.
+        self.log_theta = torch.nn.Parameter(torch.zeros(n_genes))
+
+    def forward(self, y_pred: torch.Tensor, y_true: torch.Tensor, entry_mask: torch.Tensor | None = None):
+        """
+        Parameters
+        ----------
+        y_pred : torch.Tensor [N, G]
+            Unconstrained decoder output; the NB mean is ``softplus`` of this.
+        y_true : torch.Tensor [N, G]
+            Raw counts.
+        entry_mask : torch.Tensor [N, G] or None
+            When given, the likelihood is averaged over those entries only. The mask is applied
+            AFTER the per-entry log-probabilities are computed, so the per-gene ``theta`` stays
+            correctly aligned -- selecting entries first would flatten the gene axis away.
+        """
+        from scvi.distributions import NegativeBinomial
+
+        mu = torch.nn.functional.softplus(y_pred) + self.eps
+        theta = self.log_theta.exp().unsqueeze(0).expand_as(mu)
+        log_prob = NegativeBinomial(mu=mu, theta=theta).log_prob(y_true)
+        if entry_mask is None:
+            return -log_prob.mean()
+        return -log_prob[entry_mask].mean()
